@@ -1,6 +1,7 @@
 import rateLimit from '@fastify/rate-limit'
 import Fastify, { LogController, type FastifyError, type FastifyInstance } from 'fastify'
 import type { Pool } from 'pg'
+import { addApi } from './api.ts'
 import type { Config } from './config.ts'
 
 export async function buildApp(config: Config, db: Pick<Pool, 'query'>): Promise<FastifyInstance> {
@@ -41,6 +42,7 @@ export async function buildApp(config: Config, db: Pick<Pool, 'query'>): Promise
       return reply.code(503).send({ status: 'degraded', db: 'down', version, gitSha })
     }
   })
+  addApi(app, db)
 
   return app
 }

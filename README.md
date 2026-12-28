@@ -2,12 +2,13 @@
 
 Receives and stores the readings of small sensor devices, such as the CO₂ traffic light [esp32-co2-ampel](https://github.com/cmiicbrg/esp32-co2-ampel), and delivers their firmware updates. It is not tied to one kind of device: a new one may need a migration or an endpoint, but no backend of its own.
 
-**Under construction.** So far there is the frame: the app with its health check, the database with its migrations, the images and their deployment. Devices, readings and firmware follow.
+**Under construction.** So far, devices can register, are approved by an operator and send their readings. Firmware updates follow. There is no page or endpoint that shows the readings yet.
 
 ## How it is built
 
 - One [Fastify](https://fastify.dev) app on Node.js, which runs the TypeScript files directly, without a build.
 - PostgreSQL. The schema is what the numbered files in `migrations/` make of it.
+- What a device sends and gets back: [docs/api.md](docs/api.md).
 - Two container images, for the app and for its PostgreSQL, published and signed here. A host runs them with rootless Podman and updates itself every night: [deploy/README.md](deploy/README.md).
 - What it protects against, and what it does not: [SECURITY.md](SECURITY.md).
 
@@ -41,6 +42,12 @@ npm run dev     # http://127.0.0.1:3000/api/health
 
 The tests change the password of the server's role on the same PostgreSQL. After running them, `npm run migrate` sets it back.
 
+### Extending it
+
+- **Another kind of device** registers under its own `type` and sends the measurements it has. Nothing changes here.
+- **A value only one kind of device has**, or one that is still being tried out, goes into `extra`.
+- **A new measurement** that several kinds share is a line in `MEASUREMENTS` in [src/api.ts](src/api.ts), a migration that adds the column, and a line in [docs/api.md](docs/api.md).
+
 ### Settings
 
 | Variable | Meaning |
@@ -54,7 +61,7 @@ The tests change the password of the server's role on the same PostgreSQL. After
 
 ### Migrations
 
-A change of the schema is a new file with the next number, such as `migrations/0002_devices.sql`. Once released, a file is never edited or removed. All pending files run in one transaction before the app starts, so none of them contains a `begin` or `commit` of its own.
+A change of the schema is a new file with the next number, such as `migrations/0003_events.sql`. Once released, a file is never edited or removed. All pending files run in one transaction before the app starts, so none of them contains a `begin` or `commit` of its own.
 
 A release runs only on the schema it was made for: it refuses a database that a newer release has already changed. What the app may do in the database is listed in [src/privileges.sql](src/privileges.sql); a new table is out of its reach until it is listed there.
 

@@ -23,3 +23,12 @@ grant usage on schema public to sensor_backend_server;
 
 -- The server checks at its start that the database fits its release
 grant select on schema_migration to sensor_backend_server;
+
+-- The operator's commands (src/cli.ts) use this role, too
+grant select, insert, delete, update (last_contact) on registration to sensor_backend_server;
+grant select, insert, update (key_hash) on device to sensor_backend_server;
+
+-- Only ever added: whoever takes over the app cannot change the past, nor
+-- move a device in the past, which would give its old readings another room
+grant select, insert (device_id, room) on device_location to sensor_backend_server;
+grant select, insert on reading to sensor_backend_server;

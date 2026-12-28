@@ -11,13 +11,13 @@ Only the latest release gets fixes.
 - **The devices.** They run whatever firmware they accept, inside someone's network.
 - **The readings.** They should come from the device they name. They also show when a room is in use, so they are not public.
 
-The backend is still being built. The model below also covers what is not there yet: devices, readings and firmware.
+The backend is still being built. The model below also covers what is not there yet: the firmware.
 
 ## Whom it protects against
 
-- **Someone on the network** between a device and the backend, or anyone who can reach the backend. The devices talk to it over TLS and check its certificate. A device can only send readings after an operator has approved it, with a key of its own.
+- **Someone on the network** between a device and the backend, or anyone who can reach the backend. The devices talk to it over TLS and check its certificate. A device can only send readings after an operator has approved it, with a key of its own. The operator compares a code, so that nobody can slip in under the number of someone else's device.
 - **Someone with a stolen device.** They can read its key and send wrong readings in its name until it is blocked. They get no other device's key and no access to stored readings.
-- **Someone who has taken over the app or the server.** They can read and falsify readings, but not install firmware on the devices: those accept only firmware signed with a key that is never on the server. The app itself runs without rights on its host and cannot change the database's schema.
+- **Someone who has taken over the app or the server.** They can read the readings and add wrong ones, but not install firmware on the devices: those accept only firmware signed with a key that is never on the server. The app itself runs without rights on its host and cannot change the database's schema or the readings already stored.
 - **Someone who can write to the image registry.** A host runs only images signed by this repository's release workflow.
 
 ## What is out of scope

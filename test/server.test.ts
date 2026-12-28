@@ -5,7 +5,7 @@ import { spawn } from 'node:child_process'
 import path from 'node:path'
 import { test } from 'node:test'
 import { migrate } from '../src/migrate.ts'
-import { createDatabase, folder, SERVER_PASSWORD } from './helpers.ts'
+import { createDatabase, folder, query, SERVER_PASSWORD } from './helpers.ts'
 
 const PORT = '3999'
 const dir = await folder({ password: SERVER_PASSWORD })
@@ -41,8 +41,9 @@ test('the server answers once the migrations ran, and ends cleanly when asked to
 
 test('the server does not start on a database without this release\'s migrations', async (t) => {
   const { ownerUrl, serverUrl } = await createDatabase(t)
-  await migrate({ databaseUrl: ownerUrl, serverPassword: SERVER_PASSWORD }, await folder({}))
+  await migrate({ databaseUrl: ownerUrl, serverPassword: SERVER_PASSWORD })
+  await query(ownerUrl, 'delete from schema_migration where name <> \'0001_baseline.sql\'')
   const { code, output } = await startServer(serverUrl).exited
   assert.equal(code, 1)
-  assert.match(output, /Refusing to start: the database lacks 0001_baseline.sql/)
+  assert.match(output, /Refusing to start: the database lacks 0002_devices.sql/)
 })

@@ -1,0 +1,42 @@
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: daily
+      time: "21:49"
+      timezone: UTC
+    groups:
+      npm:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: daily
+      time: "21:49"
+      timezone: UTC
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - minor
+          - patch
+  - package-ecosystem: docker
+    directories:
+      - /
+      - /deploy/postgres
+    schedule:
+      interval: daily
+      time: "21:49"
+      timezone: UTC
+    ignore:
+      # Changed by hand: a new Node also in .nvmrc and package.json, a new
+      # PostgreSQL needs a dump and a restore of the data
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]

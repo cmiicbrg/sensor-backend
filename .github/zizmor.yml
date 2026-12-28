@@ -1,0 +1,5 @@
+rules:
+  dependabot-cooldown:
+    ignore:
+      # dependabot-automerge.yml holds updates back for a day instead
+      - dependabot.yml

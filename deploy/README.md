@@ -67,6 +67,25 @@ PublishPort=
 PublishPort=127.0.0.1:3010:3000
 ```
 
+## Devices
+
+A new device registers itself as soon as it can reach the backend. It can send readings once you approve it:
+
+```bash
+alias sensors='podman exec sensor-backend node src/cli.ts'
+
+sensors list                                  # devices, and the ones waiting
+sensors approve 1a2b3c4d "Room 101"           # the code, and where the device is
+sensors move co2-ampel 1234567 "Room 102"     # old readings stay with the old room
+sensors revoke co2-ampel 1234567              # stolen or broken
+```
+
+**Compare the code** in the list with the one the device shows in its setup. Anyone who can reach the backend can ask for approval under the number of your device, but not with its code.
+
+A device that was set up again has a new code. Approve that, without a room if it is still in the same one; its old key then no longer works. `known_in` in the list shows the room of a device that is already known. If you did not set it up again, someone else is asking.
+
+A stolen device keeps asking after `revoke`. Leave it waiting.
+
 ## Updates
 
 `podman-auto-update.timer` pulls new images every night and restarts what changed. A release that does not start stays down and is not replaced by the previous one, because that would refuse the changed database. The units keep trying with the newest image, so the next release repairs it. Watch `/api/health` from outside to notice.

@@ -1,0 +1,30 @@
+# The database, following the v1 line like the app.
+[Unit]
+Description=sensor-backend PostgreSQL
+StartLimitIntervalSec=0
+
+[Container]
+Image=ghcr.io/cmiicbrg/sensor-backend-postgres:v1
+AutoUpdate=registry
+Pull=newer
+ContainerName=sensor-backend-postgres
+Network=sensor-backend-internal.network
+Volume=sensor-backend-db.volume:/var/lib/postgresql
+Volume=%h/sensor-backend/secrets/owner-password:/run/secrets/owner-password:ro,z
+Environment=POSTGRES_DB=sensor_backend
+Environment=POSTGRES_PASSWORD_FILE=/run/secrets/owner-password
+# Over TCP: while it sets itself up, the image runs a server without it
+HealthCmd=pg_isready -q -h 127.0.0.1 -U postgres -d sensor_backend
+HealthInterval=5s
+HealthTimeout=3s
+HealthRetries=12
+HealthStartPeriod=30s
+Notify=healthy
+
+[Service]
+Restart=always
+RestartSec=120
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

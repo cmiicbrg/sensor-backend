@@ -1,0 +1,4 @@
+# Between the app and the database, without a way out
+[Network]
+NetworkName=sensor-backend-internal
+Internal=true

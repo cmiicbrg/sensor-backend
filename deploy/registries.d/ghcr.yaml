@@ -1,0 +1,5 @@
+# podman looks for signatures beside the image only where this says so;
+# without it, policy.json refuses every pull
+docker:
+  ghcr.io:
+    use-sigstore-attachments: true

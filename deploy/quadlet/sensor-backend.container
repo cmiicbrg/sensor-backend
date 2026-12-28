@@ -1,0 +1,54 @@
+# The app. It follows the v1 line of the published image: podman-auto-update
+# pulls a new one every night and restarts this unit, and the restart runs the
+# migrations first. This file is the same on every host.
+[Unit]
+Description=sensor-backend
+# Wants, not Requires: that would cancel the app's start for good when the
+# database fails once, instead of trying again
+Wants=sensor-backend-postgres.service
+After=sensor-backend-postgres.service
+# A failed start is tried again every two minutes, each time with the newest
+# image: the next release repairs a broken one by itself
+StartLimitIntervalSec=0
+
+[Container]
+Image=ghcr.io/cmiicbrg/sensor-backend:v1
+AutoUpdate=registry
+Pull=newer
+ContainerName=sensor-backend
+Network=sensor-backend-internal.network
+Network=sensor-backend-web.network
+# Only for the reverse proxy on this host
+PublishPort=127.0.0.1:3000:3000
+Environment=DATABASE_URL=postgres://sensor_backend_server@sensor-backend-postgres:5432/sensor_backend
+Environment=DATABASE_PASSWORD_FILE=/run/secrets/server-password
+Volume=%h/sensor-backend/secrets/server-password:/run/secrets/server-password:ro,z
+ReadOnly=true
+DropCapability=ALL
+NoNewPrivileges=true
+HealthCmd=node -e 'fetch("http://127.0.0.1:3000/api/health").then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'
+HealthInterval=30s
+HealthTimeout=5s
+HealthRetries=3
+HealthStartPeriod=20s
+Notify=healthy
+
+[Service]
+Restart=always
+RestartSec=120
+# The first start also pulls the image
+TimeoutStartSec=300
+# The migrations, as the database's owner, whose password the app itself never
+# gets. systemd cannot read Image= above, so the image is named twice.
+Environment=MIGRATION_IMAGE=ghcr.io/cmiicbrg/sensor-backend:v1
+ExecStartPre=/usr/bin/podman run --rm --pull=newer --network sensor-backend-internal \
+  --read-only --cap-drop ALL --security-opt no-new-privileges \
+  -e MIGRATION_DATABASE_URL=postgres://postgres@sensor-backend-postgres:5432/sensor_backend \
+  -e MIGRATION_DATABASE_PASSWORD_FILE=/run/secrets/owner-password \
+  -e DATABASE_PASSWORD_FILE=/run/secrets/server-password \
+  -v %h/sensor-backend/secrets/owner-password:/run/secrets/owner-password:ro,z \
+  -v %h/sensor-backend/secrets/server-password:/run/secrets/server-password:ro,z \
+  ${MIGRATION_IMAGE} node src/migrate.ts
+
+[Install]
+WantedBy=default.target

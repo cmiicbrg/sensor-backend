@@ -1,0 +1,21 @@
+{
+  "default": [{ "type": "reject" }],
+  "transports": {
+    "docker": {
+      "ghcr.io/cmiicbrg/sensor-backend": [
+        {
+          "type": "sigstoreSigned",
+          "keyPath": "/home/sensors/sensor-backend/cosign.pub",
+          "signedIdentity": { "type": "matchRepository" }
+        }
+      ],
+      "ghcr.io/cmiicbrg/sensor-backend-postgres": [
+        {
+          "type": "sigstoreSigned",
+          "keyPath": "/home/sensors/sensor-backend/cosign.pub",
+          "signedIdentity": { "type": "matchRepository" }
+        }
+      ]
+    }
+  }
+}

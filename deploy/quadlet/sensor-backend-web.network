@@ -1,0 +1,4 @@
+# The app needs a second network: a container that is only on an internal one
+# cannot publish a port
+[Network]
+NetworkName=sensor-backend-web

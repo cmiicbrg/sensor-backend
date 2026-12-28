@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import type { TestContext } from 'node:test'
 import pg from 'pg'
+import { migrate } from '../src/migrate.ts'
 
 /** The server of scripts/dev-db.sh, unless the environment names another one. */
 const SERVER = process.env.TEST_DATABASE_URL ?? 'postgres://postgres:dev@127.0.0.1:5434/postgres'
@@ -23,6 +24,17 @@ export async function createDatabase(t: TestContext): Promise<{ ownerUrl: string
   url.username = 'sensor_backend_server'
   url.password = encodeURIComponent(SERVER_PASSWORD)
   return { ownerUrl, serverUrl: url.toString() }
+}
+
+/** A database with this release's schema, and the server's connection to it. */
+export async function migratedDatabase(t: TestContext): Promise<{ ownerUrl: string, serverUrl: string, db: pg.Pool }> {
+  const urls = await createDatabase(t)
+  await migrate({ databaseUrl: urls.ownerUrl, serverPassword: SERVER_PASSWORD })
+  const db = new pg.Pool({ connectionString: urls.serverUrl })
+  // Dropping the database ends its connections
+  db.on('error', () => {})
+  t.after(() => db.end())
+  return { ...urls, db }
 }
 
 export async function query<R extends pg.QueryResultRow>(url: string, sql: string): Promise<R[]> {

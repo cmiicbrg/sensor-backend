@@ -76,6 +76,18 @@ expected="{\"status\":\"ok\",\"db\":\"up\",\"version\":\"$version\",\"gitSha\":\
 user="$(docker exec "$name-app" id -u)"
 [ "$user" = 10001 ] || fail "the app runs as user $user instead of 10001"
 
+# A device registers, an operator approves it, and its reading is stored
+key="$(printf '%064d' 1)"
+code="$(printf '%s' "$key" | sha256sum | cut -c 1-8)"
+post() {
+  status="$(curl --silent --output /dev/null --write-out '%{http_code}' --header "Authorization: Bearer $key" --json "$2" "http://$address/api/v1/$1")"
+  [ "$status" = "$3" ] || fail "POST $1 answers $status instead of $3"
+}
+post devices '{"type":"co2-ampel","serial":"1"}' 202
+docker exec "$name-app" node src/cli.ts approve "$code" 'Room 1'
+post readings '{"co2_ppm":800}' 204
+docker exec "$name-app" node src/cli.ts list
+
 docker stop "$name-app" >/dev/null
 code="$(docker inspect --format '{{.State.ExitCode}}' "$name-app")"
 [ "$code" = 0 ] || fail "the app ended with code $code when it was stopped"

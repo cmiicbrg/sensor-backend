@@ -1,0 +1,1 @@
+-- The start of the schema. The tables come with the features that use them.

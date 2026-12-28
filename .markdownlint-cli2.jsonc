@@ -1,0 +1,8 @@
+{
+  "config": {
+    // One line per paragraph; the editor wraps
+    "MD013": false
+  },
+  "globs": ["**/*.md"],
+  "gitignore": true
+}

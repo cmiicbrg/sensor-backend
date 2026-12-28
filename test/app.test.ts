@@ -8,26 +8,36 @@ const up = { query: async () => ({ rows: [] }) } as unknown as Pool
 const down = { query: () => Promise.reject(new Error('connect ECONNREFUSED db:5432')) } as unknown as Pool
 
 test('the health check reports the database and what was built', async () => {
-  const response = await buildApp(config, up).inject('/api/health')
+  const response = await (await buildApp(config, up)).inject('/api/health')
   assert.equal(response.statusCode, 200)
   assert.deepEqual(response.json(), { status: 'ok', db: 'up', version: 'v1.2.3', gitSha: 'abc1234' })
   assert.equal(response.headers['cache-control'], 'no-store')
 })
 
 test('without its database the health check fails, but says nothing about the reason', async () => {
-  const response = await buildApp(config, down).inject('/api/health')
+  const response = await (await buildApp(config, down)).inject('/api/health')
   assert.equal(response.statusCode, 503)
   assert.deepEqual(response.json(), { status: 'degraded', db: 'down', version: 'v1.2.3', gitSha: 'abc1234' })
 })
 
+test('a flood of health checks does not reach the database', async () => {
+  let queries = 0
+  const counting = { query: async () => queries++ } as unknown as Pool
+  const app = await buildApp(config, counting)
+  for (let i = 0; i < 60; i++) assert.equal((await app.inject('/api/health')).statusCode, 200)
+  assert.equal((await app.inject('/api/health')).statusCode, 429)
+  assert.equal((await app.inject({ url: '/api/health', remoteAddress: '10.0.0.1' })).statusCode, 200)
+  assert.equal(queries, 61)
+})
+
 test('an unknown path is answered in JSON', async () => {
-  const response = await buildApp(config, up).inject('/nothing')
+  const response = await (await buildApp(config, up)).inject('/nothing')
   assert.equal(response.statusCode, 404)
   assert.deepEqual(response.json(), { error: 'not_found' })
 })
 
 test('an error inside is not explained to the sender', async () => {
-  const app = buildApp(config, up)
+  const app = await buildApp(config, up)
   app.get('/broken', () => Promise.reject(new Error('password authentication failed')))
   const response = await app.inject('/broken')
   assert.equal(response.statusCode, 500)
@@ -35,7 +45,7 @@ test('an error inside is not explained to the sender', async () => {
 })
 
 test('a request is taken as it is or refused with the reason', async () => {
-  const app = buildApp(config, up)
+  const app = await buildApp(config, up)
   app.post('/value', {
     schema: { body: { type: 'object', additionalProperties: false, required: ['value'], properties: { value: { type: 'integer' } } } },
   }, async () => ({}))

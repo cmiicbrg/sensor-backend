@@ -20,7 +20,7 @@ async function start(): Promise<void> {
     // The same limit here, for when the database does not even answer that
     query_timeout: 15_000,
   })
-  const app = buildApp(config, db)
+  const app = await buildApp(config, db)
   // Without a listener, losing an idle connection would end the process
   db.on('error', (err) => app.log.error({ err }, 'database connection lost'))
   app.addHook('onClose', () => db.end())

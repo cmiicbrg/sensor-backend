@@ -1,8 +1,9 @@
+import rateLimit from '@fastify/rate-limit'
 import Fastify, { LogController, type FastifyError, type FastifyInstance } from 'fastify'
 import type { Pool } from 'pg'
 import type { Config } from './config.ts'
 
-export function buildApp(config: Config, db: Pick<Pool, 'query'>): FastifyInstance {
+export async function buildApp(config: Config, db: Pick<Pool, 'query'>): Promise<FastifyInstance> {
   const app = Fastify({
     logger: { level: config.logLevel },
     // Every device sends once a minute: a line for each request would bury the errors
@@ -26,7 +27,11 @@ export function buildApp(config: Config, db: Pick<Pool, 'query'>): FastifyInstan
     if (!reply.hasHeader('cache-control')) reply.header('cache-control', 'no-store')
   })
 
-  app.get('/api/health', async (request, reply) => {
+  await app.register(rateLimit, { global: false })
+
+  // Anyone may ask, and every answer costs a query. All requests through the
+  // proxy count as one sender; the container's own check comes from inside.
+  app.get('/api/health', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (request, reply) => {
     const { version, gitSha } = config
     try {
       await db.query('select 1')

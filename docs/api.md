@@ -30,9 +30,9 @@ Once a minute, with the average of that minute. The server adds the time. A devi
 | `temperature` | °C | -50 to 100 |
 | `humidity` | % relative | 0 to 100 |
 | `pressure` | hPa, at the device, not at sea level | 300 to 1100 |
-| `extra` | up to 20 values of the device's own | numbers, true or false, texts of up to 64 ASCII characters |
+| `extra` | 1 to 20 values of the device's own | numbers, true or false, texts of up to 64 printable ASCII characters |
 
-A reading with an unknown field or an impossible value is refused as a whole.
+The names in `extra` start with a letter, followed by up to 31 letters, digits or `_`. A reading with an unknown field or an impossible value is refused as a whole.
 
 | Answer | Meaning | What the device does |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ POST /api/v1/devices
 { "type": "co2-ampel", "serial": "1234567" }
 ```
 
-`type` is the kind of device (small letters, digits, `-`), `serial` its own number (letters, digits, `-`), both up to 32 characters.
+`type` is the kind of device: small letters, digits and `-`, starting with a letter. `serial` is its own number: letters, digits and `-`. Both have up to 32 characters.
 
 | Answer | Meaning |
 | --- | --- |

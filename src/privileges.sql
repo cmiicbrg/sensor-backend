@@ -28,6 +28,7 @@ grant select on schema_migration to sensor_backend_server;
 grant select, insert, delete, update (last_contact) on registration to sensor_backend_server;
 grant select, insert, update (key_hash) on device to sensor_backend_server;
 
--- Only ever added: whoever takes over the app cannot change the past
-grant select, insert on device_location to sensor_backend_server;
+-- Only ever added: whoever takes over the app cannot change the past, nor
+-- move a device in the past, which would give its old readings another room
+grant select, insert (device_id, room) on device_location to sensor_backend_server;
 grant select, insert on reading to sensor_backend_server;

@@ -2,6 +2,7 @@
 //   podman exec sensor-backend node src/cli.ts list
 
 import pg, { type ClientBase } from 'pg'
+import { dropOldRequests } from './api.ts'
 import { loadConfig } from './config.ts'
 
 const USAGE = `Commands:
@@ -13,6 +14,7 @@ const USAGE = `Commands:
 
 /** Runs one command; what it prints goes to `print`. */
 export async function run(db: ClientBase, args: string[], print: (text: string | object[]) => void): Promise<void> {
+  await dropOldRequests(db)
   const [command, first = '', second = '', third = ''] = args
   switch (`${command} ${args.length - 1}`) {
     case 'list 0': return list(db, print)

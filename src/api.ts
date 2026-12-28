@@ -3,7 +3,7 @@
 
 import { createHash } from 'node:crypto'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
-import type { Pool } from 'pg'
+import type { ClientBase, Pool } from 'pg'
 
 /** Columns of the table reading, with what makes sense in them. A new measurement is a line here and a migration. */
 const MEASUREMENTS = {
@@ -57,8 +57,7 @@ export function addApi(app: FastifyInstance, db: Pick<Pool, 'query'>): void {
     const active = await db.query('select from device where key_hash = $1', [key])
     if (active.rowCount) return { status: 'active' }
 
-    // One that has stopped asking makes room for others
-    await db.query('delete from registration where last_contact < now() - interval \'1 day\'')
+    await dropOldRequests(db)
     // A key keeps the name it first came with: the operator approves what the list showed
     const { rowCount } = await db.query(
       `insert into registration (key_hash, type, serial)
@@ -89,6 +88,14 @@ export function addApi(app: FastifyInstance, db: Pick<Pool, 'query'>): void {
     if (!rowCount) throw refusal(401, 'unknown_key', 'No approved device has this key')
     return reply.code(204).send()
   })
+}
+
+/**
+ * Takes devices off the waiting list that have not asked for a day, and any
+ * that asked once more at the very moment they were approved.
+ */
+export async function dropOldRequests(db: Pick<ClientBase, 'query'>): Promise<void> {
+  await db.query('delete from registration where last_contact < now() - interval \'1 day\' or key_hash in (select key_hash from device)')
 }
 
 /** A device sends a key it made up itself. It is long and random, so a plain hash protects it. */

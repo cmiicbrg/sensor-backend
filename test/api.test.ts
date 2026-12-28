@@ -198,9 +198,27 @@ test('the list of waiting devices cannot be flooded for good', async (t) => {
   assert.deepEqual(await query(ownerUrl, 'select count(*)::int from registration'), [{ count: 2 }])
 })
 
+test('a request that has expired can no longer be approved', async (t) => {
+  const { ownerUrl, register, command } = await setUp(t)
+  const key = newKey()
+  await register(key)
+  await query(ownerUrl, 'update registration set last_contact = now() - interval \'25 hours\'')
+  await assert.rejects(command('approve', codeOf(key), 'Room 1'), /No device is waiting/)
+  assert.equal((await command('list'))[0], 'No device is waiting for approval')
+})
+
+test('a device that asked once more while it was approved is not listed as waiting', async (t) => {
+  const { ownerUrl, register, command } = await setUp(t)
+  const key = newKey()
+  await register(key)
+  await command('approve', codeOf(key), 'Room 1')
+  await query(ownerUrl, 'insert into registration (key_hash, type, serial) select key_hash, type, serial from device')
+  assert.equal((await command('list'))[0], 'No device is waiting for approval')
+})
+
 test('the app can add readings, but not change or remove them', async (t) => {
   const { db } = await setUp(t)
-  for (const sql of ['update reading set co2_ppm = 0', 'delete from reading', 'update device_location set room = \'\'', 'delete from device', 'update device set serial = \'\'']) {
+  for (const sql of ['update reading set co2_ppm = 0', 'delete from reading', 'update device_location set room = \'\'', 'insert into device_location (device_id, room, since) values (1, \'\', \'2020-01-01\')', 'delete from device', 'update device set serial = \'\'']) {
     await assert.rejects(db.query(sql), /permission denied/, sql)
   }
 })

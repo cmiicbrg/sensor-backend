@@ -4,4 +4,5 @@
 !package-lock.json
 !.npmrc
 !src
+!firmware.json
 !migrations

@@ -1,6 +1,7 @@
 import pg from 'pg'
 import { buildApp } from './app.ts'
 import { loadConfig } from './config.ts'
+import { loadFirmware } from './firmware.ts'
 import { loadMigrations, pendingMigrations } from './migrations.ts'
 
 try {
@@ -20,7 +21,7 @@ async function start(): Promise<void> {
     // The same limit here, for when the database does not even answer that
     query_timeout: 15_000,
   })
-  const app = await buildApp(config, db)
+  const app = await buildApp(config, db, await loadFirmware())
   // Without a listener, losing an idle connection would end the process
   db.on('error', (err) => app.log.error({ err }, 'database connection lost'))
   app.addHook('onClose', () => db.end())

@@ -59,3 +59,47 @@ POST /api/v1/devices
 | 503 `too_many_waiting` | 100 devices are waiting already |
 
 So a device needs no memory of where it stands: it sends its reading every minute, and registers whenever the answer is 401. A device that has not asked for a day is taken off the list of waiting ones.
+
+## Updating the firmware
+
+```http
+GET /api/v1/firmware/co2-ampel
+```
+
+```json
+{
+  "description": "{\"type\":\"co2-ampel\",\"version\":\"v1.2.3\",\"size\":1915824,\"sha256\":\"9f86…08\"}",
+  "signature": "MEUCIQ…"
+}
+```
+
+`description` is JSON inside a text, because the signature belongs to exactly this text. `signature` is base64 of an ECDSA signature (curve P-256, SHA-256, DER), which `mbedtls_pk_verify` takes as it is.
+
+The device has the public key built in. It installs a firmware only if all of this is true, in this order:
+
+1. The signature belongs to the text in `description`.
+2. `type` is its own, and `version` is newer than the one it runs. Otherwise someone could send it another device's firmware, or an old one with a known hole.
+3. `GET /api/v1/firmware/<type>/<version>` returns `size` bytes with the checksum `sha256`.
+
+Neither request needs a key: a device can be updated even if it is not approved. The server only has the newest version. It answers 404 for any other, and for a type it has no firmware for; the device then asks again later.
+
+## Releasing a firmware
+
+The backend takes the firmware from a release on GitHub with these three files:
+
+| File | Content |
+| --- | --- |
+| `firmware.bin` | What the device installs. Anyone can download it, so it must not contain a password |
+| `firmware.json` | The description: `type`, `version` (the tag of the release, such as `v1.2.3`), `size` and `sha256` of `firmware.bin` |
+| `firmware.json.sig` | The signature of `firmware.json` |
+
+```bash
+# Once for each type of device
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out firmware.key
+openssl pkey -in firmware.key -pubout -outform DER | base64 --wrap 0    # the public key
+
+# For each release
+openssl dgst -sha256 -sign firmware.key -out firmware.json.sig firmware.json
+```
+
+Whoever has `firmware.key` can install anything on the devices, and without it they can never be updated again. Keep a copy in a safe place, and never on the server.

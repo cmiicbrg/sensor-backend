@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import type { ClientBase, Pool } from 'pg'
+import type { Firmware } from './firmware.ts'
 
 /** Columns of the table reading, with what makes sense in them. A new measurement is a line here and a migration. */
 const MEASUREMENTS = {
@@ -47,7 +48,7 @@ const REGISTRATION = {
 /** More than anyone sets up in one go; without a limit, a stranger could fill the disk. */
 export const MAX_WAITING = 100
 
-export function addApi(app: FastifyInstance, db: Pick<Pool, 'query'>): void {
+export function addApi(app: FastifyInstance, db: Pick<Pool, 'query'>, firmware: Map<string, Firmware>): void {
   app.post<{ Body: { type: string, serial: string } }>('/api/v1/devices', {
     schema: { body: REGISTRATION },
     // For all devices together; a waiting one asks once a minute
@@ -87,6 +88,20 @@ export function addApi(app: FastifyInstance, db: Pick<Pool, 'query'>): void {
     )
     if (!rowCount) throw refusal(401, 'unknown_key', 'No approved device has this key')
     return reply.code(204).send()
+  })
+
+  // Both without a key: the firmware is public, and a device gets its updates
+  // even if it is not approved. The device checks the signature, not the app.
+  app.get<{ Params: { type: string } }>('/api/v1/firmware/:type', async (request, reply) => {
+    const latest = firmware.get(request.params.type)
+    if (!latest) return reply.callNotFound()
+    return { description: latest.description, signature: latest.signature.toString('base64') }
+  })
+
+  app.get<{ Params: { type: string, version: string } }>('/api/v1/firmware/:type/:version', async (request, reply) => {
+    const latest = firmware.get(request.params.type)
+    if (latest?.version !== request.params.version) return reply.callNotFound()
+    return reply.type('application/octet-stream').send(latest.image)
   })
 }
 

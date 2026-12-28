@@ -63,7 +63,7 @@ function databaseUrl(env: Env, urlName: string, passwordName: string): string {
   if (!value) throw new ConfigError(`${urlName} must be set, e.g. postgres://user@host:5432/database`)
   if (!URL.canParse(value) || !value.startsWith('postgres://')) throw new ConfigError(`${urlName} must be a URL such as postgres://user@host:5432/database`)
   const url = new URL(value)
-  if (url.password) throw new ConfigError(`${urlName} must not contain the password: anyone who can list processes or containers would see it. Put it into a file and set ${passwordName}`)
+  if (url.password || url.searchParams.has('password')) throw new ConfigError(`${urlName} must not contain the password: anyone who can list processes or containers would see it. Put it into a file and set ${passwordName}`)
   url.password = encodeURIComponent(secret(env, passwordName))
   return url.toString()
 }

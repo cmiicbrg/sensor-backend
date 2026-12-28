@@ -12,7 +12,7 @@ secrets="$(mktemp -d)"
 
 cleanup() {
   docker rm --force "$name-app" "$name-db" >/dev/null 2>&1 || true
-  docker network rm "$name" >/dev/null 2>&1 || true
+  docker network rm "$name-internal" "$name-web" >/dev/null 2>&1 || true
   rm -rf "$secrets"
 }
 trap cleanup EXIT
@@ -34,8 +34,11 @@ printf 'owner' > "$secrets/owner-password"
 printf 'p@ss:w/rd%%' > "$secrets/server-password"
 chmod -R a+rX "$secrets"
 
-docker network create "$name" >/dev/null
-docker run --detach --name "$name-db" --network "$name" --tmpfs /var/lib/postgresql \
+# As in deploy/quadlet: the database has no way out, the app has a second
+# network to publish its port
+docker network create --internal "$name-internal" >/dev/null
+docker network create "$name-web" >/dev/null
+docker run --detach --name "$name-db" --network "$name-internal" --tmpfs /var/lib/postgresql \
   --env POSTGRES_DB=sensor_backend --env POSTGRES_PASSWORD_FILE=/run/secrets/owner-password \
   --volume "$secrets/owner-password:/run/secrets/owner-password:ro" \
   sensor-backend-postgres:local >/dev/null
@@ -45,7 +48,7 @@ for _ in $(seq 60); do
   sleep 1
 done
 
-confined=(--network "$name" --read-only --cap-drop ALL --security-opt no-new-privileges)
+confined=(--network "$name-internal" --read-only --cap-drop ALL --security-opt no-new-privileges)
 server=(
   --env DATABASE_URL="postgres://sensor_backend_server@$name-db:5432/sensor_backend"
   --env DATABASE_PASSWORD_FILE=/run/secrets/server-password
@@ -61,7 +64,7 @@ migrate() {
 migrate
 migrate | grep -q 'No migrations to apply' || fail 'a second run of the migrations was not a no-op'
 
-docker run --detach --name "$name-app" "${confined[@]}" "${server[@]}" --publish 127.0.0.1::3000 sensor-backend:local >/dev/null
+docker run --detach --name "$name-app" --network "$name-web" "${confined[@]}" "${server[@]}" --publish 127.0.0.1::3000 sensor-backend:local >/dev/null
 address="$(docker port "$name-app" 3000)"
 for _ in $(seq 30); do
   if health="$(curl --silent --fail "http://$address/api/health")"; then break; fi

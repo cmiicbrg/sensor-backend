@@ -61,7 +61,10 @@ jobs:
           push() {
             docker tag "$1:local" "$2:sha-$GITHUB_SHA"
             docker push --quiet "$2:sha-$GITHUB_SHA"
-            echo "$3=$2@$(docker buildx imagetools inspect "$2:sha-$GITHUB_SHA" --format '{{.Manifest.Digest}}')" >> "$GITHUB_OUTPUT"
+            # The digest of what was pushed from here; the registry's tag could
+            # name something else by now
+            image="$(docker image inspect "$1:local" --format '{{range .RepoDigests}}{{println .}}{{end}}' | grep "^$2@")"
+            echo "$3=$image" >> "$GITHUB_OUTPUT"
           }
           push sensor-backend "$APP" app
           push sensor-backend-postgres "$POSTGRES" postgres
@@ -99,7 +102,8 @@ jobs:
         run: |
           line="${GITHUB_REF_NAME%%.*}"
           tags=("$GITHUB_REF_NAME")
-          if [ "$(git tag --list "$line.*" | sort --version-sort | tail -n 1)" = "$GITHUB_REF_NAME" ]; then tags+=("$line"); fi
+          newest="$(git tag --list "$line.*" | grep -Ex 'v[0-9]+\.[0-9]+\.[0-9]+' | sort --version-sort | tail -n 1)"
+          if [ "$newest" = "$GITHUB_REF_NAME" ]; then tags+=("$line"); fi
           for tag in "${tags[@]}"; do
             docker buildx imagetools create --prefer-index=false --tag "$APP:$tag" "$APP_IMAGE"
             docker buildx imagetools create --prefer-index=false --tag "$POSTGRES:$tag" "$POSTGRES_IMAGE"

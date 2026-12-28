@@ -17,6 +17,8 @@ async function start(): Promise<void> {
     // An unreachable or stuck database becomes an error instead of a request that hangs
     connectionTimeoutMillis: 10_000,
     statement_timeout: 15_000,
+    // The same limit here, for when the database does not even answer that
+    query_timeout: 15_000,
   })
   const app = buildApp(config, db)
   // Without a listener, losing an idle connection would end the process

@@ -3,7 +3,9 @@
 # migrations first. This file is the same on every host.
 [Unit]
 Description=sensor-backend
-Requires=sensor-backend-postgres.service
+# Wants, not Requires: that would cancel the app's start for good when the
+# database fails once, instead of trying again
+Wants=sensor-backend-postgres.service
 After=sensor-backend-postgres.service
 # A failed start is tried again every two minutes, each time with the newest
 # image: the next release repairs a broken one by itself

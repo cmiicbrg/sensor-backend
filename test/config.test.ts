@@ -35,6 +35,7 @@ test('a wrong setting is refused with a message that names it', () => {
     [{ DATABASE_URL: undefined }, /DATABASE_URL must be set/],
     [{ DATABASE_URL: 'db:5432' }, /DATABASE_URL must be a URL/],
     [{ DATABASE_URL: 'postgres://user:secret@db/sensor_backend' }, /DATABASE_URL must not contain the password/],
+    [{ DATABASE_URL: 'postgres://user@db/sensor_backend?password=secret' }, /DATABASE_URL must not contain the password/],
     [{ DATABASE_PASSWORD_FILE: undefined }, /DATABASE_PASSWORD_FILE must be set/],
     [{ DATABASE_PASSWORD_FILE: path.join(dir, 'missing') }, /DATABASE_PASSWORD_FILE: cannot read .*missing \(ENOENT\)/],
     [{ DATABASE_PASSWORD_FILE: path.join(dir, 'empty') }, /DATABASE_PASSWORD_FILE: .*empty is empty/],

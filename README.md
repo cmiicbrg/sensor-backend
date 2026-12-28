@@ -54,7 +54,7 @@ The tests change the password of the server's role on the same PostgreSQL. After
 
 ### Migrations
 
-A change of the schema is a new file with the next number, such as `migrations/0002_devices.sql`. Once released, a file is never edited or removed. All pending files run in one transaction before the app starts.
+A change of the schema is a new file with the next number, such as `migrations/0002_devices.sql`. Once released, a file is never edited or removed. All pending files run in one transaction before the app starts, so none of them contains a `begin` or `commit` of its own.
 
 A release runs only on the schema it was made for: it refuses a database that a newer release has already changed. What the app may do in the database is listed in [src/privileges.sql](src/privileges.sql); a new table is out of its reach until it is listed there.
 

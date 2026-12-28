@@ -26,7 +26,7 @@ cp deploy/policy.json ~/.config/containers/
 cp deploy/registries.d/ghcr.yaml ~/.config/containers/registries.d/
 ```
 
-With another user name, change the two paths in `~/.config/containers/policy.json`.
+With another user name, change the two paths in `~/.config/containers/policy.json`. The policy refuses every other image for this user.
 
 ## Passwords
 

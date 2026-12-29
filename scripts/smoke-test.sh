@@ -88,6 +88,18 @@ docker exec "$name-app" node src/cli.ts approve "$code" 'Room 1'
 post readings '{"co2_ppm":800}' 204
 docker exec "$name-app" node src/cli.ts list
 
+# Every firmware this release is built with arrives as it was signed
+docker exec --interactive "$name-app" node --input-type=module --eval '
+  import { createHash } from "node:crypto"
+  import { text } from "node:stream/consumers"
+  for (const [type, { version }] of Object.entries(JSON.parse(await text(process.stdin)))) {
+    const url = `http://127.0.0.1:3000/api/v1/firmware/${type}`
+    const { sha256 } = JSON.parse((await (await fetch(url)).json()).description)
+    const image = await (await fetch(`${url}/${version}`)).bytes()
+    if (createHash("sha256").update(image).digest("hex") !== sha256) throw new Error(`${type} ${version} arrives changed`)
+    console.log(`${type} ${version}: ${image.length} bytes`)
+  }' < firmware.json || fail 'a firmware does not arrive'
+
 docker stop "$name-app" >/dev/null
 code="$(docker inspect --format '{{.State.ExitCode}}' "$name-app")"
 [ "$code" = 0 ] || fail "the app ended with code $code when it was stopped"

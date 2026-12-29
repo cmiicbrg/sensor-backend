@@ -2,7 +2,7 @@
 
 Receives and stores the readings of small sensor devices, such as the CO₂ traffic light [esp32-co2-ampel](https://github.com/cmiicbrg/esp32-co2-ampel), and delivers their firmware updates. It is not tied to one kind of device: a new one may need a migration or an endpoint, but no backend of its own.
 
-**Under construction.** So far, devices can register, are approved by an operator and send their readings. Firmware updates follow. There is no page or endpoint that shows the readings yet.
+**Under construction.** Devices can register, are approved by an operator, send their readings and fetch their firmware. There is no page or endpoint that shows the readings yet.
 
 ## How it is built
 
@@ -47,6 +47,24 @@ The tests change the password of the server's role on the same PostgreSQL. After
 - **Another kind of device** registers under its own `type` and sends the measurements it has. Nothing changes here.
 - **A value only one kind of device has**, or one that is still being tried out, goes into `extra`.
 - **A new measurement** that several kinds share is a line in `MEASUREMENTS` in [src/api.ts](src/api.ts), a migration that adds the column, and a line in [docs/api.md](docs/api.md).
+
+### Firmware
+
+[firmware.json](firmware.json) names the firmware this release delivers, one entry for each type of device:
+
+```json
+{
+  "co2-ampel": {
+    "repository": "cmiicbrg/esp32-co2-ampel",
+    "version": "v1.2.3",
+    "publicKey": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE…"
+  }
+}
+```
+
+The image build downloads it from that release on GitHub and fails if the devices would refuse it. `npm run firmware` does the same for `npm run dev`. How to make such a release: [docs/api.md](docs/api.md#releasing-a-firmware).
+
+To update the devices, raise `version` and release the backend. There is no way back to an older version: devices only install newer ones, so try each one on a device of your own first.
 
 ### Settings
 

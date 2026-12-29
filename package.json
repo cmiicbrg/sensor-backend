@@ -10,6 +10,7 @@
     "start": "node --env-file-if-exists=.env src/server.ts",
     "dev": "node --env-file-if-exists=.env --watch src/server.ts",
     "migrate": "node --env-file-if-exists=.env src/migrate.ts",
+    "firmware": "node src/fetch-firmware.ts",
     "db": "scripts/dev-db.sh",
     "test": "node --throw-deprecation --test --test-concurrency=1 \"test/**/*.test.ts\"",
     "lint": "eslint . --max-warnings 0 && markdownlint-cli2 && tsc"

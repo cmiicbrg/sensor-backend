@@ -3,8 +3,9 @@ import Fastify, { LogController, type FastifyError, type FastifyInstance } from 
 import type { Pool } from 'pg'
 import { addApi } from './api.ts'
 import type { Config } from './config.ts'
+import type { Firmware } from './firmware.ts'
 
-export async function buildApp(config: Config, db: Pick<Pool, 'query'>): Promise<FastifyInstance> {
+export async function buildApp(config: Config, db: Pick<Pool, 'query'>, firmware = new Map<string, Firmware>()): Promise<FastifyInstance> {
   const app = Fastify({
     logger: { level: config.logLevel },
     // Every device sends once a minute: a line for each request would bury the errors
@@ -42,7 +43,7 @@ export async function buildApp(config: Config, db: Pick<Pool, 'query'>): Promise
       return reply.code(503).send({ status: 'degraded', db: 'down', version, gitSha })
     }
   })
-  addApi(app, db)
+  addApi(app, db, firmware)
 
   return app
 }

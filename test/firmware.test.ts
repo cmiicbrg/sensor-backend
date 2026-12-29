@@ -26,9 +26,9 @@ const signed = (description: object, key = privateKey) => {
 const good = signed({ type: 'co2-ampel', version: 'v1.2.3', size: image.length, sha256 })
 
 /** Fetches a release with these files from a server that redirects like GitHub. */
-async function fetched(t: TestContext, files: Record<string, Buffer>): Promise<string> {
+async function fetched(t: TestContext, files: Record<string, Buffer>, version = 'v1.2.3'): Promise<string> {
   const github = createServer((request, response) => {
-    const [, name = ''] = /^\/someone\/co2-ampel\/releases\/download\/v1\.2\.3\/(.+)$/.exec(request.url ?? '') ?? []
+    const [, name = ''] = new RegExp(`^/someone/co2-ampel/releases/download/${version}/(.+)$`).exec(request.url ?? '') ?? []
     const stored = files[(request.url ?? '').replace('/stored/', '')]
     if (files[name]) response.writeHead(302, { location: `/stored/${name}` }).end()
     else response.writeHead(stored ? 200 : 404).end(stored)
@@ -36,7 +36,7 @@ async function fetched(t: TestContext, files: Record<string, Buffer>): Promise<s
   await new Promise<void>((resolve) => github.listen(0, '127.0.0.1', resolve))
   t.after(() => github.close())
   const dir = await folder({})
-  await fetchFirmware({ 'co2-ampel': source }, dir, `http://127.0.0.1:${(github.address() as AddressInfo).port}`)
+  await fetchFirmware({ 'co2-ampel': { ...source, version } }, dir, `http://127.0.0.1:${(github.address() as AddressInfo).port}`)
   return dir
 }
 
@@ -80,6 +80,20 @@ test('firmware the devices would refuse is not fetched', async (t) => {
       return true
     }, name)
   }
+})
+
+test('a version the devices could not compare is not fetched', async (t) => {
+  for (const version of ['1.2.3', 'v1.2', 'v1.2.3-rc1']) {
+    const files = signed({ type: 'co2-ampel', version, size: image.length, sha256 })
+    await assert.rejects(fetched(t, files, version), /the version must be three numbers/, version)
+  }
+})
+
+test('firmware that is no longer listed is gone after the next fetch', async (t) => {
+  const dir = await fetched(t, good)
+  assert.deepEqual([...(await loadFirmware(dir)).keys()], ['co2-ampel'])
+  await fetchFirmware({}, dir)
+  assert.equal((await loadFirmware(dir)).size, 0)
 })
 
 test('without any firmware the app starts all the same', async () => {

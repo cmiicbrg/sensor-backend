@@ -3,7 +3,7 @@
 // is not even built.
 
 import { createHash, createPublicKey, verify } from 'node:crypto'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { FILES, FIRMWARE_DIR, type Description } from './firmware.ts'
 
@@ -17,6 +17,8 @@ export interface Source {
 }
 
 export async function fetchFirmware(sources: Record<string, Source>, dir = FIRMWARE_DIR, github = 'https://github.com'): Promise<void> {
+  // Nothing stays of a type that is no longer listed
+  await rm(dir, { recursive: true, force: true })
   await mkdir(dir, { recursive: true })
   for (const [type, source] of Object.entries(sources)) {
     const get = (name: string) => download(`${github}/${source.repository}/releases/download/${source.version}/${name}`)
@@ -35,6 +37,8 @@ export async function fetchFirmware(sources: Record<string, Source>, dir = FIRMW
 }
 
 function check(type: string, source: Source, description: Buffer, signature: Buffer, image: Buffer): void {
+  // The devices compare the three numbers to tell which version is newer
+  if (!/^v\d+\.\d+\.\d+$/.test(source.version)) throw new Error('the version must be three numbers, such as v1.2.3')
   const key = createPublicKey({ key: Buffer.from(source.publicKey, 'base64'), format: 'der', type: 'spki' })
   // As text and back, because that is how the devices get it
   const text = description.toString()
